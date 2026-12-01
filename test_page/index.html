@@ -2,15 +2,6 @@
 <html lang="en">
 
 <head>
-    <script>
-        const testPageAccessKey = 'testPageAccess';
-        if (sessionStorage.getItem(testPageAccessKey) === 'granted') {
-            sessionStorage.removeItem(testPageAccessKey);
-        } else {
-            document.documentElement.hidden = true;
-            window.location.replace('../');
-        }
-    </script>
     <!-- Vendored acorn 8.14.0 + acorn-walk 8.3.4 (MIT), minified. Powers the
          AST-based location rewriter in the page renderer (see rewriteLocationRefs).
          Exposes window.acorn and window.acorn.walk. -->
@@ -33,7 +24,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="description" content="GUST: A service worker -less web browser-in-a-browser" />
-    <title>about blank</title>
+    <title>GUST Browser</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath fill='%239de5ff' d='M288 32c0 17.7 14.3 32 32 32h32c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32 14.3-32 32s14.3 32 32 32H352c53 0 96-43 96-96s-43-96-96-96H320c-17.7 0-32 14.3-32 32zm64 352c0 17.7 14.3 32 32 32h32c53 0 96-43 96-96s-43-96-96-96H32c-17.7 0-32 14.3-32 32s14.3 32 32 32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H384c-17.7 0-32 14.3-32 32zM128 512h32c53 0 96-43 96-96s-43-96-96-96H32c-17.7 0-32 14.3-32 32s14.3 32 32 32H160c17.7 0 32 14.3 32 32s-14.3 32-32 32H128c-17.7 0-32 14.3-32 32s14.3 32 32 32z'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -8197,7 +8188,7 @@ function probeWisp(url,ms=7000){return new Promise(res=>{
   try{w=new WebSocket(url);}catch{return fin(false);}
   const t=setTimeout(()=>{try{w.close();}catch{} fin(false);},ms);
   w.onopen=()=>{clearTimeout(t);try{w.close();}catch{} fin(true);};
-  w.onerror=()=>{clearTimeout(t);fin(false);};
+  w.onerror=()=>{clearTimeout(t);try{w.close();}catch{} fin(false);};
 });}
 let wispUrl='';
 async function connect(){
@@ -10953,6 +10944,18 @@ window._libcurlReady = true;
 
                 return { encode, decode, decodeToString };
             })();
+            const _escHtml = s => String(s == null ? '' : s)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+            const _jsonForHtmlScript = s => JSON.stringify(s)
+                .replace(/</g, '\\u003c')
+                .replace(/>/g, '\\u003e')
+                .replace(/&/g, '\\u0026')
+                .replace(/\u2028/g, '\\u2028')
+                .replace(/\u2029/g, '\\u2029');
             // ─────────────────────────────────────────────────────────────────────
 
             // Early stub so openFindBar can call this before the AI IIFE initialises it
@@ -18344,10 +18347,10 @@ parent.postMessage({ t: 'ready' }, '*');
                     bin += String.fromCharCode.apply(null, arr.subarray(i, i + CHUNK));
                 const b64 = Base64.encode(bin);
                 const jB64      = JSON.stringify(b64);
-                const jFilename = JSON.stringify(filename);
+                const jFilename = _jsonForHtmlScript(filename);
 
                 return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
-'<title>' + filename.replace(/</g,'&lt;') + '</title>' +
+'<title>' + _escHtml(filename) + '</title>' +
 '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">' +
 '<style>' +
 _VIEWER_BASE_CSS +
@@ -18363,7 +18366,7 @@ _VIEWER_BASE_CSS +
 '<div id="loading"><div class="spinner"></div><span id="loadMsg">Loading PDF\u2026</span></div>' +
 '<div id="err"><i class="fas fa-triangle-exclamation" style="font-size:32px"></i><span id="errMsg">Failed to load PDF</span></div>' +
 '<div id="toolbar">' +
-'  <h1><i class="fas fa-file-pdf" style="color:#9de5ff"></i>' + filename.replace(/</g,'&lt;') + '</h1>' +
+'  <h1><i class="fas fa-file-pdf" style="color:#9de5ff"></i>' + _escHtml(filename) + '</h1>' +
 '  <button class="tb-btn" id="btnFirst" onclick="goFirst()" title="First page"><i class="fas fa-backward-step"></i></button>' +
 '  <button class="tb-btn" id="btnPrev"  onclick="goPrev()"  title="Previous page"><i class="fas fa-chevron-left"></i></button>' +
 '  <span id="pageInfo">\u2014 / \u2014</span>' +
@@ -18506,12 +18509,12 @@ _VIEWER_BASE_CSS +
                 for (let i = 0; i < arr.length; i += CHUNK)
                     bin += String.fromCharCode.apply(null, arr.subarray(i, i + CHUNK));
                 const dataUri   = 'data:' + (mime || 'image/png') + ';base64,' + Base64.encode(bin);
-                const jDataUri  = JSON.stringify(dataUri);
-                const jFilename = JSON.stringify(filename);
-                const jMime     = JSON.stringify(mime || '');
+                const jDataUri  = _jsonForHtmlScript(dataUri);
+                const jFilename = _jsonForHtmlScript(filename);
+                const jMime     = _jsonForHtmlScript(mime || '');
 
                 return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
-'<title>' + filename.replace(/</g,'&lt;') + '</title>' +
+'<title>' + _escHtml(filename) + '</title>' +
 '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">' +
 '<style>' + _VIEWER_BASE_CSS +
 '#wrap{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:grab;position:relative;user-select:none;background:#0d0f12}' +
@@ -18520,7 +18523,7 @@ _VIEWER_BASE_CSS +
 '#info{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(13,15,18,.85);border:1px solid #252b33;border-radius:6px;padding:3px 12px;font-size:11px;color:#7d8a98;pointer-events:none;white-space:nowrap}' +
 '</style></head><body>' +
 '<div id="toolbar">' +
-'  <h1><i class="fas fa-image" style="color:#9de5ff"></i><span>' + filename.replace(/</g,'&lt;') + '</span></h1>' +
+'  <h1><i class="fas fa-image" style="color:#9de5ff"></i><span>' + _escHtml(filename) + '</span></h1>' +
 '  <button class="tb-btn" onclick="zoomOut()" title="Zoom out"><i class="fas fa-magnifying-glass-minus"></i></button>' +
 '  <span id="zoomInfo" onclick="resetZoom()" title="Reset zoom (click)">100%</span>' +
 '  <button class="tb-btn" onclick="zoomIn()" title="Zoom in"><i class="fas fa-magnifying-glass-plus"></i></button>' +
@@ -18568,18 +18571,18 @@ _VIEWER_DL_JS +
                 for (let i = 0; i < arr.length; i += CHUNK)
                     bin += String.fromCharCode.apply(null, arr.subarray(i, i + CHUNK));
                 const dataUri   = 'data:' + (mime || 'video/mp4') + ';base64,' + Base64.encode(bin);
-                const jDataUri  = JSON.stringify(dataUri);
-                const jFilename = JSON.stringify(filename);
+                const jDataUri  = _jsonForHtmlScript(dataUri);
+                const jFilename = _jsonForHtmlScript(filename);
 
                 return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
-'<title>' + filename.replace(/</g,'&lt;') + '</title>' +
+'<title>' + _escHtml(filename) + '</title>' +
 '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">' +
 '<style>' + _VIEWER_BASE_CSS +
 '#vwrap{flex:1;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}' +
 'video{max-width:100%;max-height:100%;outline:none}' +
 '</style></head><body>' +
 '<div id="toolbar">' +
-'  <h1><i class="fas fa-film" style="color:#9de5ff"></i>' + filename.replace(/</g,'&lt;') + '</h1>' +
+'  <h1><i class="fas fa-film" style="color:#9de5ff"></i>' + _escHtml(filename) + '</h1>' +
 '  <button class="tb-btn" onclick="dl(DATA,FILENAME)"><i class="fas fa-download"></i> Download</button>' +
 '</div>' +
 '<div id="vwrap"><video id="vid" controls autoplay></video></div>' +
@@ -18597,12 +18600,12 @@ _VIEWER_DL_JS +
                 for (let i = 0; i < arr.length; i += CHUNK)
                     bin += String.fromCharCode.apply(null, arr.subarray(i, i + CHUNK));
                 const dataUri   = 'data:' + (mime || 'audio/mpeg') + ';base64,' + Base64.encode(bin);
-                const jDataUri  = JSON.stringify(dataUri);
-                const jFilename = JSON.stringify(filename);
-                const jMime     = JSON.stringify(mime || '');
+                const jDataUri  = _jsonForHtmlScript(dataUri);
+                const jFilename = _jsonForHtmlScript(filename);
+                const jMime     = _jsonForHtmlScript(mime || '');
 
                 return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
-'<title>' + filename.replace(/</g,'&lt;') + '</title>' +
+'<title>' + _escHtml(filename) + '</title>' +
 '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">' +
 '<style>' + _VIEWER_BASE_CSS +
 '#content{flex:1;display:flex;align-items:center;justify-content:center;padding:32px 16px}' +
@@ -18613,13 +18616,13 @@ _VIEWER_DL_JS +
 'audio{width:100%;accent-color:#9de5ff}' +
 '</style></head><body>' +
 '<div id="toolbar">' +
-'  <h1><i class="fas fa-music" style="color:#9de5ff"></i><span>' + filename.replace(/</g,'&lt;') + '</span></h1>' +
+'  <h1><i class="fas fa-music" style="color:#9de5ff"></i><span>' + _escHtml(filename) + '</span></h1>' +
 '  <button class="tb-btn" onclick="dl(DATA,FILENAME)"><i class="fas fa-download"></i> Download</button>' +
 '</div>' +
 '<div id="content">' +
 '  <div class="player">' +
 '    <div class="aud-icon"><i class="fas fa-music"></i></div>' +
-'    <div class="aud-name">' + filename.replace(/</g,'&lt;') + '</div>' +
+'    <div class="aud-name">' + _escHtml(filename) + '</div>' +
 '    <span class="aud-mime" id="mimeEl"></span>' +
 '    <audio id="aud" controls autoplay style="width:100%"></audio>' +
 '  </div>' +
@@ -18638,8 +18641,8 @@ _VIEWER_DL_JS +
 
                 function buildScript() {
                     const DL = 'function dl(data,name){parent.postMessage({t:"gust:download",data:data,name:name},"*");}';
-                    const rawJ   = JSON.stringify(text)   .replace(/</g,'\\u003c').replace(/>/g,'\\u003e');
-                    const fnameJ = JSON.stringify(filename).replace(/</g,'\\u003c').replace(/>/g,'\\u003e');
+                    const rawJ   = _jsonForHtmlScript(text);
+                    const fnameJ = _jsonForHtmlScript(filename);
                     const mimeJ  = JSON.stringify(mime || 'text/plain');
                     const extJ   = JSON.stringify(ext);
                     return [
@@ -18755,8 +18758,8 @@ _VIEWER_DL_JS +
                 for (let i = 0; i < arr.length; i += CHUNK)
                     bin += String.fromCharCode.apply(null, arr.subarray(i, i + CHUNK));
                 const dataUri   = 'data:' + (mime || 'application/octet-stream') + ';base64,' + Base64.encode(bin);
-                const jDataUri  = JSON.stringify(dataUri);
-                const jFilename = JSON.stringify(filename);
+                const jDataUri  = _jsonForHtmlScript(dataUri);
+                const jFilename = _jsonForHtmlScript(filename);
                 const esc_mime  = (mime || 'application/octet-stream').replace(/</g,'&lt;');
                 const esc_size  = size;
                 const esc_fn    = filename.replace(/</g,'&lt;');
